@@ -33,7 +33,7 @@ def _fake_embed(text: str, dims: int) -> list[float]:
     small L2 distance, which is what the C-SPANN index ranks on."""
     vec = [0.0] * dims
     toks = _tokens(text)
-    grams = toks + [f"{a}_{b}" for a, b in zip(toks, toks[1:])]
+    grams = toks + [f"{a}_{b}" for a, b in zip(toks, toks[1:], strict=False)]
     for g in grams:
         h = int(hashlib.md5(g.encode()).hexdigest(), 16)
         idx = h % dims

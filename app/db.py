@@ -98,6 +98,29 @@ def run(
             raise
 
 
+def transaction(func, *, retries: int = 5):
+    """Run func(cursor) inside ONE serializable transaction, retrying the whole
+    block on transient failures (40001 serialization, connection drops).
+
+    This is the primitive behind bi-temporal invalidation: invalidate-old +
+    insert-new must be atomic, and must survive a node dying mid-commit.
+    """
+    attempt = 0
+    while True:
+        attempt += 1
+        try:
+            with connection() as conn:
+                with conn.cursor() as cur:
+                    result = func(cur)
+                conn.commit()
+                return result
+        except Exception as exc:  # noqa: BLE001
+            if _is_transient(exc) and attempt <= retries:
+                time.sleep(min(0.1 * (2 ** (attempt - 1)), 2.0))
+                continue
+            raise
+
+
 def executescript(sql_text: str) -> None:
     """Run a multi-statement SQL script (used by migrate)."""
     with connection() as conn, conn.cursor() as cur:
