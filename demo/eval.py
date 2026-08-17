@@ -61,8 +61,8 @@ def run() -> dict:
 
 def _markdown(r: dict) -> str:
     lines = [
-        f"| Metric | Memory OFF | Memory ON |",
-        f"|---|---|---|",
+        "| Metric | Memory OFF | Memory ON |",
+        "|---|---|---|",
         f"| Recall accuracy (hit@5, n={r['n']}) | {r['accuracy_off']*100:.0f}% | **{r['accuracy_on']*100:.0f}%** |",
         f"| Retrieval latency p50 | — | {r['p50_ms']:.1f} ms |",
         f"| Retrieval latency p95 | — | {r['p95_ms']:.1f} ms |",
