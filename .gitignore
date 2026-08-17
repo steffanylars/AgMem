@@ -1,0 +1,30 @@
+# Secrets — NEVER commit
+.env
+*.pem
+*.key
+credentials
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+*.zip
+
+# Local CockroachDB demo data
+demo/resilience/cockroach-data/
+cockroach-data/
+node*/
+*.log
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# uv
+uv.lock.bak
