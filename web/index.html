@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Torre de Control · Agentic Memory on CockroachDB</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#121821; --panel2:#0e141c; --line:#1e2a38;
+    --ink:#e6edf3; --dim:#8aa0b4; --accent:#3ddc97; --warn:#ff6b6b;
+    --chip:#17212e; --blue:#4aa8ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  header{display:flex;align-items:center;gap:14px;padding:12px 18px;
+    border-bottom:1px solid var(--line);background:var(--panel2)}
+  header h1{font-size:15px;margin:0;letter-spacing:.3px}
+  header .tag{font:11px/1 ui-monospace,Menlo,monospace;color:var(--dim)}
+  .badge{font:11px/1 ui-monospace,monospace;padding:4px 8px;border-radius:6px;
+    background:var(--chip);border:1px solid var(--line);color:var(--dim)}
+  .badge.ok{color:var(--accent);border-color:#1f4d3a}
+  main{display:grid;grid-template-columns:1fr 380px;gap:0;height:calc(100vh - 49px)}
+  .col{display:flex;flex-direction:column;min-height:0}
+  .chat{border-right:1px solid var(--line)}
+  .log{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:14px}
+  .msg{max-width:80%;padding:10px 13px;border-radius:12px;white-space:pre-wrap}
+  .msg.user{align-self:flex-end;background:#15304a;border:1px solid #1d4363}
+  .msg.bot{align-self:flex-start;background:var(--panel);border:1px solid var(--line)}
+  .meta{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+  .chip{font:11px/1.3 ui-monospace,monospace;padding:4px 7px;border-radius:6px;
+    background:var(--chip);border:1px solid var(--line);color:var(--dim)}
+  .verdict{margin-top:8px;font:12px/1.4 ui-monospace,monospace;padding:8px 10px;border-radius:8px}
+  .verdict.ok{background:#0f2a1f;border:1px solid #1f4d3a;color:var(--accent)}
+  .verdict.no{background:#2a1414;border:1px solid #5a2323;color:var(--warn)}
+  form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel2)}
+  select,input,button{font:14px inherit;border-radius:8px;border:1px solid var(--line);
+    background:var(--panel);color:var(--ink);padding:9px 11px}
+  input{flex:1}
+  button{background:var(--accent);color:#04130c;font-weight:600;border:none;cursor:pointer}
+  button.ghost{background:var(--chip);color:var(--ink);border:1px solid var(--line);font-weight:500}
+  .inspector{background:var(--panel2)}
+  .insp-head{padding:12px 16px;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;justify-content:space-between}
+  .insp-head h2{font-size:13px;margin:0;letter-spacing:.3px}
+  .insp-body{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:16px}
+  .sec h3{font:11px/1 ui-monospace,monospace;color:var(--dim);text-transform:uppercase;
+    letter-spacing:.6px;margin:0 0 8px}
+  .fact{padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel);
+    margin-bottom:7px;cursor:pointer}
+  .fact:hover{border-color:#2b3f54}
+  .fact .subj{font:11px ui-monospace,monospace;color:var(--blue)}
+  .fact .imp{height:3px;background:#0c2a1e;border-radius:2px;margin-top:6px;overflow:hidden}
+  .fact .imp>i{display:block;height:100%;background:var(--accent)}
+  .tl{border-left:2px solid var(--line);padding-left:12px;margin-left:4px}
+  .tl .ev{margin-bottom:10px;position:relative}
+  .tl .ev::before{content:"";position:absolute;left:-17px;top:4px;width:8px;height:8px;
+    border-radius:50%;background:var(--dim)}
+  .tl .ev.active::before{background:var(--accent)}
+  .tl .ev .when{font:10px ui-monospace,monospace;color:var(--dim)}
+  .tl .ev.invalid .txt{text-decoration:line-through;color:var(--dim)}
+  .empty{color:var(--dim);font-style:italic}
+</style>
+</head>
+<body>
+<header>
+  <h1>🗼 Torre de Control</h1>
+  <span class="tag">agentic memory · CockroachDB is the only memory layer</span>
+  <span style="flex:1"></span>
+  <span class="badge" id="health">connecting…</span>
+</header>
+<main>
+  <section class="col chat">
+    <div class="log" id="log"></div>
+    <form id="f">
+      <select id="country">
+        <option value="GT">GT</option><option value="AR">AR</option><option value="UY">UY</option>
+      </select>
+      <input id="m" placeholder="Ej: Derrumbe en la ruta a Huehuetenango, suma 3 horas…" autocomplete="off"/>
+      <button>Enviar</button>
+    </form>
+  </section>
+  <section class="col inspector">
+    <div class="insp-head">
+      <h2>🧠 Memory inspector</h2>
+      <button class="ghost" id="refresh">refresh</button>
+    </div>
+    <div class="insp-body">
+      <div class="sec">
+        <h3>Active semantic facts <span id="fc" class="chip"></span></h3>
+        <div id="facts"></div>
+      </div>
+      <div class="sec" id="tlsec" style="display:none">
+        <h3>Validity timeline · <span id="tlsubj"></span></h3>
+        <div class="tl" id="tl"></div>
+      </div>
+      <div class="sec">
+        <h3>Working memory (TTL 2h)</h3>
+        <div id="scratch"><span class="empty">— empties automatically via row-level TTL —</span></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+  // Point this at the Lambda function URL after deploy; "" = same origin (local).
+  const API_BASE = "";
+  const sid = "web-" + Math.random().toString(36).slice(2, 9);
+  const $ = s => document.querySelector(s);
+  const log = $("#log"), facts = $("#facts");
+
+  function add(cls, html){
+    const d = document.createElement("div"); d.className = "msg " + cls; d.innerHTML = html;
+    log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
+  }
+  const esc = s => (s||"").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+
+  async function health(){
+    try{
+      const h = await (await fetch(API_BASE+"/health")).json();
+      $("#health").textContent = (h.offline_mode?"offline ":"live ")+"· ckpt:"+h.checkpoint_backend;
+      $("#health").className = "badge " + (h.ok?"ok":"");
+    }catch(e){ $("#health").textContent = "api unreachable"; }
+  }
+
+  function renderVerdict(g){
+    if(!g) return "";
+    if(g.approved) return `<div class="verdict ok">✔ GATE APPROVED · cost ${g.cost} · `+
+      `${(g.details||{}).vehicles_used} vehicles · ${(g.details||{}).shipments_served} shipments</div>`;
+    return `<div class="verdict no">✘ GATE REJECTED · ${esc(g.violated)} · ${esc(g.reason)}</div>`;
+  }
+
+  async function send(msg){
+    add("user", esc(msg));
+    const country = $("#country").value;
+    const t = add("bot", "…");
+    try{
+      const r = await (await fetch(API_BASE+"/chat",{method:"POST",
+        headers:{"content-type":"application/json"},
+        body:JSON.stringify({session_id:sid, country, message:msg})})).json();
+      let chips = (r.memories_used||[]).slice(0,4)
+        .map(m=>`<span class="chip" title="score ${m.score}">📌 ${esc((m.fact||"").slice(0,42))}…</span>`).join("");
+      t.innerHTML = esc(r.reply) + renderVerdict(r.gate) +
+        (chips?`<div class="meta">${chips}</div>`:"");
+      loadMemory(); loadScratch();
+    }catch(e){ t.innerHTML = "⚠ error: "+esc(e.message); }
+  }
+
+  async function loadMemory(){
+    const country = $("#country").value;
+    const r = await (await fetch(API_BASE+"/memory/"+country)).json();
+    $("#fc").textContent = r.active_facts.length;
+    facts.innerHTML = r.active_facts.slice(0,40).map(f=>
+      `<div class="fact" data-subj="${esc(f.subject)}">
+         <div class="subj">${esc(f.subject)}</div>
+         <div>${esc(f.fact)}</div>
+         <div class="imp"><i style="width:${Math.round(f.importance*100)}%"></i></div>
+       </div>`).join("") || '<span class="empty">no facts yet</span>';
+    facts.querySelectorAll(".fact").forEach(el=>
+      el.onclick = ()=>loadTimeline(el.dataset.subj));
+  }
+
+  async function loadTimeline(subject){
+    const country = $("#country").value;
+    const r = await (await fetch(API_BASE+`/memory/${country}/timeline?subject=`+
+      encodeURIComponent(subject))).json();
+    $("#tlsec").style.display = "block"; $("#tlsubj").textContent = subject;
+    $("#tl").innerHTML = r.timeline.map(e=>
+      `<div class="ev ${e.active?'active':'invalid'}">
+         <div class="txt">${esc(e.fact)}</div>
+         <div class="when">valid ${(e.valid_at||'').slice(0,19)}${e.invalid_at?` → invalid ${e.invalid_at.slice(0,19)}`:' · ACTIVE'}</div>
+       </div>`).join("");
+  }
+
+  async function loadScratch(){
+    const r = await (await fetch(API_BASE+"/scratch/"+sid)).json();
+    $("#scratch").innerHTML = r.items.length
+      ? r.items.map(i=>`<div class="chip" style="display:block;margin-bottom:5px">${esc(i.content.slice(0,70))}</div>`).join("")
+      : '<span class="empty">— empties automatically via row-level TTL —</span>';
+  }
+
+  $("#f").onsubmit = e=>{ e.preventDefault(); const v=$("#m").value.trim(); if(v){ $("#m").value=""; send(v);} };
+  $("#refresh").onclick = ()=>{ loadMemory(); loadScratch(); };
+  $("#country").onchange = ()=>{ loadMemory(); $("#tlsec").style.display="none"; };
+  health(); loadMemory();
+  add("bot","Torre de Control lista. Contame una disrupción (derrumbe, cierre, aduana, paro) y la ruteo con memoria + gate MILP.");
+</script>
+</body>
+</html>
