@@ -1,0 +1,25 @@
+{
+  "description": "20 recall questions over the seeded incidents. Each expects one of `expect` keywords to appear in a retrieved/answered fact. Used for the memory ON vs OFF ablation.",
+  "questions": [
+    {"id": 1,  "country": "GT", "question": "¿Qué pasó con la ruta CA-1 cerca de Chimaltenango y qué desvío se usó?", "expect": ["derrumbe", "rn-14"]},
+    {"id": 2,  "country": "GT", "question": "Hubo demoras en la aduana Pedro de Alvarado, ¿por qué?", "expect": ["fitosanitaria", "perecedera"]},
+    {"id": 3,  "country": "GT", "question": "¿Qué problema hubo en la CA-9 rumbo a Puerto Barrios?", "expect": ["accidente", "tráiler", "morales"]},
+    {"id": 4,  "country": "GT", "question": "¿Cómo llegamos a Flores en época lluviosa?", "expect": ["terracería", "4x4"]},
+    {"id": 5,  "country": "GT", "question": "¿Dónde hubo escasez de diésel y cómo se resolvió?", "expect": ["huehuetenango", "quetzaltenango"]},
+    {"id": 6,  "country": "GT", "question": "Congestión en Puerto Quetzal, ¿cuánto se demoró la liberación de contenedores?", "expect": ["8h", "buques", "congestión"]},
+    {"id": 7,  "country": "GT", "question": "¿Qué pasó con el bloqueo en Sololá sobre la Interamericana?", "expect": ["bloqueo", "medicamentos", "humanitario"]},
+    {"id": 8,  "country": "AR", "question": "¿Qué pasó en la Ruta 9 a la altura de Rosario?", "expect": ["piquete", "corte", "córdoba"]},
+    {"id": 9,  "country": "AR", "question": "¿Por qué se demoró el despacho en la aduana de Ezeiza?", "expect": ["huelga", "importación"]},
+    {"id": 10, "country": "AR", "question": "¿Qué pasó en el paso Cristo Redentor hacia Chile?", "expect": ["nieve", "uspallata", "cierre"]},
+    {"id": 11, "country": "AR", "question": "El viento zonda en Mendoza, ¿qué obligó a hacer?", "expect": ["zonda", "suspender", "camiones altos"]},
+    {"id": 12, "country": "AR", "question": "¿Hubo faltante de combustible en Santa Fe?", "expect": ["gasoil", "rosario"]},
+    {"id": 13, "country": "AR", "question": "¿Qué pasó en el puerto de Buenos Aires con los contenedores?", "expect": ["asamblea", "puerto nuevo", "espera"]},
+    {"id": 14, "country": "AR", "question": "Nevada camino a Bariloche, ¿qué se necesitó?", "expect": ["cadenas", "nevada"]},
+    {"id": 15, "country": "UY", "question": "¿Qué obras afectaron la Ruta 1 entre Montevideo y Colonia?", "expect": ["obras", "carril"]},
+    {"id": 16, "country": "UY", "question": "¿Cuánto se demoró el cruce en la frontera de Chuy?", "expect": ["chuy", "brasil", "4h"]},
+    {"id": 17, "country": "UY", "question": "Con el temporal en la costa, ¿qué salidas se suspendieron?", "expect": ["punta del este", "temporal"]},
+    {"id": 18, "country": "UY", "question": "El ferry desde Colonia se canceló, ¿cómo se reruteó la carga?", "expect": ["fray bentos", "marejada"]},
+    {"id": 19, "country": "UY", "question": "¿Qué pasó con el puente sobre la Ruta 5 hacia Tacuarembó?", "expect": ["puente", "alternado"]},
+    {"id": 20, "country": "UY", "question": "Crecida del río Uruguay cerca de Salto, ¿qué se hizo?", "expect": ["crecida", "ribereños", "rural"]}
+  ]
+}
