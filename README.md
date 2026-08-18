@@ -9,13 +9,13 @@ mid-conversation and the agent's next turn still has full memory. **RPO = 0.**
 > Built for the CockroachDB × AWS *"Build with Agentic Memory"* hackathon.
 > An agent whose memory goes offline doesn't degrade gracefully — it stops. Ours doesn't.
 
-### 🌐 Live demo (no login, testable in < 60s)
+### 🌐 Live demo (HTTPS, no login, testable in < 60s)
 
-- **App:** http://torre-de-control-web-011154879699.s3-website.us-east-1.amazonaws.com
-- **API:** https://tzjqhpqfa8.execute-api.us-east-1.amazonaws.com/health
+**→ https://tzjqhpqfa8.execute-api.us-east-1.amazonaws.com/**
 
+The Lambda serves the UI and the API from the same HTTPS origin (no CORS, no setup).
 Running for real on **Amazon Bedrock** (Claude Haiku 4.5 + Titan v2 embeddings) +
-**CockroachDB Cloud** (`aws-ap-southeast-1`) + **AWS Lambda / API Gateway / S3**.
+**CockroachDB Cloud** (`aws-ap-southeast-1`) + **AWS Lambda / API Gateway**.
 
 ---
 
