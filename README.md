@@ -9,6 +9,14 @@ mid-conversation and the agent's next turn still has full memory. **RPO = 0.**
 > Built for the CockroachDB × AWS *"Build with Agentic Memory"* hackathon.
 > An agent whose memory goes offline doesn't degrade gracefully — it stops. Ours doesn't.
 
+### 🌐 Live demo (no login, testable in < 60s)
+
+- **App:** http://torre-de-control-web-011154879699.s3-website.us-east-1.amazonaws.com
+- **API:** https://tzjqhpqfa8.execute-api.us-east-1.amazonaws.com/health
+
+Running for real on **Amazon Bedrock** (Claude Haiku 4.5 + Titan v2 embeddings) +
+**CockroachDB Cloud** (`aws-ap-southeast-1`) + **AWS Lambda / API Gateway / S3**.
+
 ---
 
 ## The number that hurts
@@ -86,7 +94,8 @@ Plus the CockroachDB features that *are* the memory design:
 ## AWS — services and how
 
 - **Amazon Bedrock** — Claude Haiku 4.5 (`us.anthropic.claude-haiku-4-5-20251001-v1:0`, via inference profile) for the dispatcher + tool-use loop, `amazon.titan-embed-text-v2:0` (1024-dim) for embeddings ([`app/bedrock.py`](app/bedrock.py)). Verified live against Bedrock in `us-east-1`.
-- **AWS Lambda** — the FastAPI app as a container image with a public function URL ([`deploy/lambda.sh`](deploy/lambda.sh)); least-privilege IAM (`bedrock:InvokeModel` on the two models only, [`deploy/iam-policy.json`](deploy/iam-policy.json)).
+- **AWS Lambda** — the FastAPI app as an arm64 container image ([`deploy/lambda.sh`](deploy/lambda.sh)); least-privilege IAM (`bedrock:InvokeModel` on the two models + inference profile only, [`deploy/iam-policy.json`](deploy/iam-policy.json)).
+- **Amazon API Gateway** — public HTTP API in front of the Lambda ([`deploy/apigateway.sh`](deploy/apigateway.sh)). *(Public Lambda function URLs are blocked on brand-new AWS accounts — API Gateway is the standard public alternative.)*
 - **Amazon S3** — static single-page UI with website hosting ([`deploy/frontend.sh`](deploy/frontend.sh)).
 
 ---
