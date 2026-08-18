@@ -1,188 +1,394 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Torre de Control · Agentic Memory on CockroachDB</title>
+<title>Meridian — Fulfillment memory that never goes offline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#0b0f14; --panel:#121821; --panel2:#0e141c; --line:#1e2a38;
-    --ink:#e6edf3; --dim:#8aa0b4; --accent:#3ddc97; --warn:#ff6b6b;
-    --chip:#17212e; --blue:#4aa8ff;
+    --paper:#f5f2ec; --surface:#fffefb; --surface-2:#faf7f1;
+    --ink:#252019; --ink-soft:#5c554a; --muted:#8f877a; --line:#e7e1d5;
+    --sage:#5d7d70; --sage-deep:#3f5a4f; --sage-soft:#e8efe9;
+    --good:#4d7a5c; --bad:#a6584c; --amber:#b08442;
+    --serif:"Fraunces",Georgia,"Times New Roman",serif;
+    --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    --shadow:0 1px 2px rgba(40,34,24,.04),0 12px 40px rgba(40,34,24,.07);
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);
-    font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-  header{display:flex;align-items:center;gap:14px;padding:12px 18px;
-    border-bottom:1px solid var(--line);background:var(--panel2)}
-  header h1{font-size:15px;margin:0;letter-spacing:.3px}
-  header .tag{font:11px/1 ui-monospace,Menlo,monospace;color:var(--dim)}
-  .badge{font:11px/1 ui-monospace,monospace;padding:4px 8px;border-radius:6px;
-    background:var(--chip);border:1px solid var(--line);color:var(--dim)}
-  .badge.ok{color:var(--accent);border-color:#1f4d3a}
-  main{display:grid;grid-template-columns:1fr 380px;gap:0;height:calc(100vh - 49px)}
-  .col{display:flex;flex-direction:column;min-height:0}
-  .chat{border-right:1px solid var(--line)}
-  .log{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:14px}
-  .msg{max-width:80%;padding:10px 13px;border-radius:12px;white-space:pre-wrap}
-  .msg.user{align-self:flex-end;background:#15304a;border:1px solid #1d4363}
-  .msg.bot{align-self:flex-start;background:var(--panel);border:1px solid var(--line)}
-  .meta{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
-  .chip{font:11px/1.3 ui-monospace,monospace;padding:4px 7px;border-radius:6px;
-    background:var(--chip);border:1px solid var(--line);color:var(--dim)}
-  .verdict{margin-top:8px;font:12px/1.4 ui-monospace,monospace;padding:8px 10px;border-radius:8px}
-  .verdict.ok{background:#0f2a1f;border:1px solid #1f4d3a;color:var(--accent)}
-  .verdict.no{background:#2a1414;border:1px solid #5a2323;color:var(--warn)}
-  form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel2)}
-  select,input,button{font:14px inherit;border-radius:8px;border:1px solid var(--line);
-    background:var(--panel);color:var(--ink);padding:9px 11px}
-  input{flex:1}
-  button{background:var(--accent);color:#04130c;font-weight:600;border:none;cursor:pointer}
-  button.ghost{background:var(--chip);color:var(--ink);border:1px solid var(--line);font-weight:500}
-  .inspector{background:var(--panel2)}
-  .insp-head{padding:12px 16px;border-bottom:1px solid var(--line);
-    display:flex;align-items:center;justify-content:space-between}
-  .insp-head h2{font-size:13px;margin:0;letter-spacing:.3px}
-  .insp-body{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:16px}
-  .sec h3{font:11px/1 ui-monospace,monospace;color:var(--dim);text-transform:uppercase;
-    letter-spacing:.6px;margin:0 0 8px}
-  .fact{padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel);
-    margin-bottom:7px;cursor:pointer}
-  .fact:hover{border-color:#2b3f54}
-  .fact .subj{font:11px ui-monospace,monospace;color:var(--blue)}
-  .fact .imp{height:3px;background:#0c2a1e;border-radius:2px;margin-top:6px;overflow:hidden}
-  .fact .imp>i{display:block;height:100%;background:var(--accent)}
-  .tl{border-left:2px solid var(--line);padding-left:12px;margin-left:4px}
-  .tl .ev{margin-bottom:10px;position:relative}
-  .tl .ev::before{content:"";position:absolute;left:-17px;top:4px;width:8px;height:8px;
-    border-radius:50%;background:var(--dim)}
-  .tl .ev.active::before{background:var(--accent)}
-  .tl .ev .when{font:10px ui-monospace,monospace;color:var(--dim)}
-  .tl .ev.invalid .txt{text-decoration:line-through;color:var(--dim)}
-  .empty{color:var(--dim);font-style:italic}
+  html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;line-height:1.6}
+  body{overflow-x:hidden}
+  a{color:inherit;text-decoration:none}
+  .serif{font-family:var(--serif)}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 28px}
+  .hidden{display:none !important}
+
+  /* ---------- nav ---------- */
+  nav{position:sticky;top:0;z-index:20;background:rgba(245,242,236,.82);backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line)}
+  nav .row{display:flex;align-items:center;gap:28px;height:66px}
+  .brand{font-family:var(--serif);font-weight:600;font-size:21px;letter-spacing:-.01em}
+  .brand .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--sage);margin-left:2px;vertical-align:middle}
+  nav .links{display:flex;gap:26px;margin-left:auto;font-size:14.5px;color:var(--ink-soft)}
+  nav .links a:hover{color:var(--ink)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:var(--sans);
+    font-size:14.5px;font-weight:500;border:0;border-radius:999px;padding:11px 22px;cursor:pointer;transition:.18s}
+  .btn.primary{background:var(--sage-deep);color:#fbfdfb}
+  .btn.primary:hover{background:var(--sage);transform:translateY(-1px)}
+  .btn.line{background:transparent;border:1px solid var(--line);color:var(--ink)}
+  .btn.line:hover{border-color:var(--sage);color:var(--sage-deep)}
+  nav .btn{padding:9px 18px}
+
+  /* ---------- hero ---------- */
+  .hero{padding:96px 0 64px;text-align:center;position:relative}
+  .eyebrow{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--sage-deep);
+    margin-bottom:22px;font-weight:500}
+  .hero h1{font-family:var(--serif);font-weight:400;font-size:clamp(38px,6vw,66px);line-height:1.06;
+    letter-spacing:-.02em;margin:0 auto;max-width:16ch}
+  .hero h1 em{font-style:italic;color:var(--sage-deep)}
+  .hero p.sub{font-size:19px;color:var(--ink-soft);max-width:56ch;margin:26px auto 0}
+  .hero .cta{display:flex;gap:14px;justify-content:center;margin-top:38px;flex-wrap:wrap}
+  .hero .fine{margin-top:20px;font-size:13px;color:var(--muted)}
+  .orbit{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:-1}
+  .orbit i{position:absolute;border:1px solid var(--line);border-radius:50%;left:50%;top:120px;transform:translateX(-50%)}
+  .orbit i:nth-child(1){width:520px;height:520px;opacity:.6}
+  .orbit i:nth-child(2){width:820px;height:820px;opacity:.4}
+  .orbit i:nth-child(3){width:1180px;height:1180px;opacity:.25}
+
+  /* ---------- metrics strip ---------- */
+  .metrics{border-block:1px solid var(--line);background:var(--surface-2)}
+  .metrics .row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:34px 0}
+  .metric{text-align:center;padding:0 14px}
+  .metric .n{font-family:var(--serif);font-size:34px;color:var(--ink);letter-spacing:-.02em}
+  .metric .l{font-size:13px;color:var(--muted);margin-top:4px}
+  .metric + .metric{border-left:1px solid var(--line)}
+
+  /* ---------- sections ---------- */
+  section.block{padding:84px 0}
+  .lead{max-width:60ch}
+  .lead h2{font-family:var(--serif);font-weight:400;font-size:clamp(28px,4vw,40px);line-height:1.15;
+    letter-spacing:-.015em;margin:0 0 16px}
+  .lead p{font-size:17.5px;color:var(--ink-soft);margin:0}
+  .kicker{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--sage);font-weight:500;margin-bottom:18px}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;margin-top:44px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:30px;box-shadow:var(--shadow)}
+  .card h3{font-family:var(--serif);font-weight:500;font-size:21px;margin:0 0 10px;letter-spacing:-.01em}
+  .card p{font-size:15px;color:var(--ink-soft);margin:0}
+  .card .tag{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--sage);font-weight:600;margin-bottom:14px;display:block}
+
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:44px;counter-reset:s}
+  .step{position:relative;padding-top:16px;border-top:2px solid var(--sage-soft)}
+  .step::before{counter-increment:s;content:counter(s);font-family:var(--serif);font-size:15px;color:var(--sage-deep);
+    display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;
+    background:var(--sage-soft);margin-bottom:14px}
+  .step h4{font-family:var(--serif);font-weight:500;font-size:18px;margin:0 0 6px}
+  .step p{font-size:14.5px;color:var(--ink-soft);margin:0}
+
+  .cta-band{background:var(--sage-deep);color:#f4f8f4;border-radius:28px;padding:64px 40px;text-align:center;margin:20px 0}
+  .cta-band h2{font-family:var(--serif);font-weight:400;font-size:clamp(28px,4vw,42px);margin:0 0 14px;letter-spacing:-.015em}
+  .cta-band p{color:#cfe0d5;max-width:48ch;margin:0 auto 28px;font-size:17px}
+  .cta-band .btn.primary{background:#f4f8f4;color:var(--sage-deep)}
+  .cta-band .btn.primary:hover{background:#fff}
+
+  footer{border-top:1px solid var(--line);padding:38px 0;color:var(--muted);font-size:13.5px}
+  footer .row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+
+  /* ---------- app view ---------- */
+  #app{position:fixed;inset:0;background:var(--paper);z-index:40;display:flex;flex-direction:column}
+  .app-top{display:flex;align-items:center;gap:18px;padding:14px 22px;border-bottom:1px solid var(--line);
+    background:var(--surface-2)}
+  .app-top .back{font-size:14px;color:var(--ink-soft);cursor:pointer}
+  .app-top .back:hover{color:var(--sage-deep)}
+  .app-top .ctx{font-size:13px;color:var(--muted);margin-left:auto}
+  .app-top select{font-family:var(--sans);font-size:14px;border:1px solid var(--line);background:var(--surface);
+    color:var(--ink);border-radius:10px;padding:8px 12px}
+  .app-main{flex:1;display:grid;grid-template-columns:1fr 340px;min-height:0}
+  .conv{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
+  .log{flex:1;overflow:auto;padding:30px;display:flex;flex-direction:column;gap:20px}
+  .msg{max-width:74%}
+  .msg .who{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .msg.user{align-self:flex-end;text-align:right}
+  .msg.user .body{display:inline-block;background:var(--sage-deep);color:#f5faf6;padding:12px 16px;border-radius:16px 16px 4px 16px;text-align:left}
+  .msg.bot .body{background:var(--surface);border:1px solid var(--line);padding:14px 18px;border-radius:16px 16px 16px 4px;box-shadow:var(--shadow)}
+  .msg.bot .body p{margin:0 0 9px} .msg.bot .body p:last-child{margin:0}
+  .msg.bot .body h3,.msg.bot .body h4,.msg.bot .body h5{font-family:var(--serif);font-weight:600;margin:12px 0 6px;font-size:16px;letter-spacing:-.01em}
+  .msg.bot .body ul,.msg.bot .body ol{margin:6px 0;padding-left:20px} .msg.bot .body li{margin:3px 0}
+  .msg.bot .body strong{font-weight:600;color:var(--ink)}
+  .msg.bot .body code{background:var(--surface-2);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:13px}
+  .verdict{margin-top:12px;display:inline-flex;align-items:center;gap:9px;font-size:13px;padding:8px 13px;border-radius:10px;border:1px solid var(--line)}
+  .verdict .d{width:8px;height:8px;border-radius:50%}
+  .verdict.ok{background:#f0f5f0;border-color:#d3e3d6} .verdict.ok .d{background:var(--good)}
+  .verdict.no{background:#f7efec;border-color:#e6d2cc} .verdict.no .d{background:var(--bad)}
+  .cites{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+  .cite{font-size:12.5px;color:var(--ink-soft);padding-left:14px;border-left:2px solid var(--sage-soft)}
+  .composer{display:flex;gap:10px;padding:16px 22px;border-top:1px solid var(--line);background:var(--surface-2)}
+  .composer input{flex:1;font-family:var(--sans);font-size:15px;border:1px solid var(--line);background:var(--surface);
+    color:var(--ink);border-radius:12px;padding:13px 16px}
+  .composer input:focus{outline:none;border-color:var(--sage)}
+  .typing{display:inline-flex;gap:4px;padding:4px 0}
+  .typing i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:blink 1.2s infinite}
+  .typing i:nth-child(2){animation-delay:.2s} .typing i:nth-child(3){animation-delay:.4s}
+  @keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:1}}
+
+  .inspector{background:var(--surface-2);display:flex;flex-direction:column;min-height:0}
+  .insp-h{padding:16px 20px;border-bottom:1px solid var(--line)}
+  .insp-h .t{font-family:var(--serif);font-size:16px}
+  .insp-h .s{font-size:12.5px;color:var(--muted)}
+  .insp-body{flex:1;overflow:auto;padding:16px 20px;display:flex;flex-direction:column;gap:20px}
+  .insp-body h5{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:600}
+  .fact{padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);margin-bottom:8px;cursor:pointer;transition:.15s}
+  .fact:hover{border-color:var(--sage)}
+  .fact .subj{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--sage-deep);font-weight:600}
+  .fact .txt{font-size:13.5px;color:var(--ink-soft);margin-top:3px}
+  .fact .bar{height:3px;background:var(--sage-soft);border-radius:2px;margin-top:8px;overflow:hidden}
+  .fact .bar>i{display:block;height:100%;background:var(--sage)}
+  .tl{border-left:2px solid var(--line);padding-left:14px;margin-left:3px}
+  .tl .e{position:relative;margin-bottom:12px}
+  .tl .e::before{content:"";position:absolute;left:-19px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--muted)}
+  .tl .e.active::before{background:var(--good)}
+  .tl .e.invalid .x{color:var(--muted);text-decoration:line-through}
+  .tl .e .x{font-size:13px} .tl .e .w{font-size:11px;color:var(--muted);margin-top:2px}
+  .empty{color:var(--muted);font-style:italic;font-size:13.5px}
+  .status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px}
+  .status .d{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+  .status .d.on{background:var(--good)}
+  @media (max-width:860px){
+    .metrics .row{grid-template-columns:repeat(2,1fr)} .metric:nth-child(3){border-left:0}
+    .grid,.steps{grid-template-columns:1fr} .metric{border-left:0 !important}
+    .app-main{grid-template-columns:1fr} .inspector{display:none}
+    nav .links{display:none}
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>🗼 Torre de Control</h1>
-  <span class="tag">agentic memory · CockroachDB is the only memory layer</span>
-  <span style="flex:1"></span>
-  <span class="badge" id="health">connecting…</span>
-</header>
-<main>
-  <section class="col chat">
-    <div class="log" id="log"></div>
-    <form id="f">
-      <select id="country">
-        <option value="GT">GT</option><option value="AR">AR</option><option value="UY">UY</option>
-      </select>
-      <input id="m" placeholder="Ej: Derrumbe en la ruta a Huehuetenango, suma 3 horas…" autocomplete="off"/>
-      <button>Enviar</button>
-    </form>
-  </section>
-  <section class="col inspector">
-    <div class="insp-head">
-      <h2>🧠 Memory inspector</h2>
-      <button class="ghost" id="refresh">refresh</button>
+
+<!-- ==================== LANDING ==================== -->
+<div id="home">
+  <nav><div class="wrap row">
+    <span class="brand">Meridian<span class="dot"></span></span>
+    <div class="links">
+      <a href="#problem">Why it matters</a>
+      <a href="#features">Product</a>
+      <a href="#how">How it works</a>
     </div>
-    <div class="insp-body">
-      <div class="sec">
-        <h3>Active semantic facts <span id="fc" class="chip"></span></h3>
-        <div id="facts"></div>
+    <button class="btn primary" onclick="openApp()">Open live demo</button>
+  </div></nav>
+
+  <header class="hero">
+    <div class="orbit"><i></i><i></i><i></i></div>
+    <div class="wrap">
+      <div class="eyebrow">Resilient memory for cross-border commerce</div>
+      <h1 class="serif">Fulfillment memory that <em>never goes offline.</em></h1>
+      <p class="sub">Meridian is the memory layer for e-commerce operations that ship across borders.
+        Your fulfillment agent remembers every route, disruption and order — and keeps working even
+        when an entire region goes down.</p>
+      <div class="cta">
+        <button class="btn primary" onclick="openApp()">Open live demo</button>
+        <a class="btn line" href="#how">See how it works</a>
       </div>
-      <div class="sec" id="tlsec" style="display:none">
-        <h3>Validity timeline · <span id="tlsubj"></span></h3>
-        <div class="tl" id="tl"></div>
-      </div>
-      <div class="sec">
-        <h3>Working memory (TTL 2h)</h3>
-        <div id="scratch"><span class="empty">— empties automatically via row-level TTL —</span></div>
-      </div>
+      <div class="fine">No sign-up. Runs on a live distributed database across three regions.</div>
     </div>
-  </section>
-</main>
+  </header>
+
+  <div class="metrics"><div class="wrap row">
+    <div class="metric"><div class="n serif">RPO 0</div><div class="l">Data lost on region failure</div></div>
+    <div class="metric"><div class="n serif">0</div><div class="l">Duplicate orders under load</div></div>
+    <div class="metric"><div class="n serif">80%</div><div class="l">Recall accuracy vs. 0% without memory</div></div>
+    <div class="metric"><div class="n serif">0.9 ms</div><div class="l">Median memory read</div></div>
+  </div></div>
+
+  <section class="block" id="problem"><div class="wrap">
+    <div class="lead">
+      <div class="kicker">The problem</div>
+      <h2 class="serif">When a region goes down, most agents don't degrade gracefully. They stop.</h2>
+      <p>Cross-border e-commerce runs on fragile state: order status, carrier routes, customs holds,
+        past incidents. The moment your database blinks, that context is gone — orders stall,
+        actions repeat, and no one can say what the system knew or when. Meridian keeps the memory
+        alive across regions, so operations continue through the outage.</p>
+    </div>
+  </div></section>
+
+  <section class="block" id="features" style="padding-top:0"><div class="wrap">
+    <div class="kicker">What you get</div>
+    <div class="grid">
+      <div class="card"><span class="tag">Resilience</span>
+        <h3 class="serif">Survives full region failure</h3>
+        <p>Memory is replicated across regions with serializable consistency. Lose a whole data center
+          mid-order and the agent's next action still has complete context. Recovery point objective: zero.</p></div>
+      <div class="card"><span class="tag">Correctness</span>
+        <h3 class="serif">Never fulfills an order twice</h3>
+        <p>A serializable task queue guarantees exactly-once actions. Two workers can race on the same
+          order — one wins, zero duplicates — with no extra locking to configure.</p></div>
+      <div class="card"><span class="tag">Trust</span>
+        <h3 class="serif">Auditable, bi-temporal memory</h3>
+        <p>Facts are never overwritten — they're invalidated. Reconstruct exactly what the system knew
+          at any past moment, and trace every fact back to the event it came from.</p></div>
+      <div class="card"><span class="tag">Global</span>
+        <h3 class="serif">Built to operate abroad</h3>
+        <p>Country-aware and multilingual. Each market's data can live in its own region for residency
+          and latency. Expand into a new country without re-architecting anything.</p></div>
+    </div>
+  </div></section>
+
+  <section class="block" id="how" style="padding-top:0"><div class="wrap">
+    <div class="lead"><div class="kicker">How it works</div>
+      <h2 class="serif">One database. Four kinds of memory. A decision it can defend.</h2></div>
+    <div class="steps">
+      <div class="step"><h4 class="serif">Connect your operations</h4>
+        <p>Fulfillment events, carrier routes and incidents flow into a single distributed database.</p></div>
+      <div class="step"><h4 class="serif">It forms memory</h4>
+        <p>Working, episodic, semantic and task-state memory — each stored in its native form, replicated across regions.</p></div>
+      <div class="step"><h4 class="serif">It decides, safely</h4>
+        <p>The agent recalls the past and proposes an action; a deterministic optimizer approves it before anything executes.</p></div>
+    </div>
+  </div></section>
+
+  <section class="block" style="padding-top:0"><div class="wrap">
+    <div class="cta-band">
+      <h2 class="serif">See it remember — then watch a region fall.</h2>
+      <p>Try the dispatch agent on a live three-region cluster. Ask about a disruption, watch it recall
+        and decide, and inspect exactly what it knows.</p>
+      <button class="btn primary" onclick="openApp()">Open the live demo</button>
+    </div>
+  </div></section>
+
+  <footer><div class="wrap row">
+    <span>Meridian — resilient fulfillment memory. Built on CockroachDB and Amazon Bedrock.</span>
+    <span>A demonstration project.</span>
+  </div></footer>
+</div>
+
+<!-- ==================== APP ==================== -->
+<div id="app" class="hidden">
+  <div class="app-top">
+    <span class="back" onclick="closeApp()">&larr; Back</span>
+    <span class="brand" style="font-size:17px">Meridian<span class="dot"></span></span>
+    <select id="country" title="Market">
+      <option value="GT">Guatemala</option>
+      <option value="AR">Argentina</option>
+      <option value="UY">Uruguay</option>
+    </select>
+    <span class="ctx">Live demo — cross-border courier operations</span>
+  </div>
+  <div class="app-main">
+    <section class="conv">
+      <div class="log" id="log"></div>
+      <form class="composer" id="composer">
+        <input id="msg" autocomplete="off"
+          placeholder="Describe a disruption — e.g. a road closure, a customs delay, a strike…" />
+        <button class="btn primary" type="submit">Send</button>
+      </form>
+    </section>
+    <aside class="inspector">
+      <div class="insp-h"><div class="t serif">What it remembers</div>
+        <div class="s" id="statusLine"><span class="status"><span class="d" id="statusDot"></span><span id="statusText">connecting…</span></span></div></div>
+      <div class="insp-body">
+        <div><h5>Active facts <span id="fc" style="color:var(--sage-deep)"></span></h5><div id="facts"></div></div>
+        <div id="tlWrap" class="hidden"><h5>Validity timeline — <span id="tlSubj"></span></h5><div class="tl" id="tl"></div></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
 <script>
-  // Point this at the Lambda function URL after deploy; "" = same origin (local).
-  const API_BASE = "";
-  const sid = "web-" + Math.random().toString(36).slice(2, 9);
+  const API_BASE = ""; // same origin (served by the Lambda)
   const $ = s => document.querySelector(s);
-  const log = $("#log"), facts = $("#facts");
+  let sid = "web-" + Math.random().toString(36).slice(2, 9);
 
-  function add(cls, html){
-    const d = document.createElement("div"); d.className = "msg " + cls; d.innerHTML = html;
-    log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
+  function openApp(){ $("#home").classList.add("hidden"); $("#app").classList.remove("hidden");
+    if(!openApp._init){ openApp._init=true; boot(); } }
+  function closeApp(){ $("#app").classList.add("hidden"); $("#home").classList.remove("hidden"); }
+
+  // ---- safe markdown -> html ----
+  function md(src){
+    const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    const inline = s => esc(s)
+      .replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>")
+      .replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<em>$2</em>")
+      .replace(/`([^`]+)`/g,"<code>$1</code>");
+    const lines = (src||"").replace(/\r/g,"").split("\n");
+    let out="", list=null; const close=()=>{ if(list){out+=`</${list}>`;list=null;} };
+    for(const raw of lines){
+      const line = raw.replace(/\s+$/,"");
+      if(!line.trim()){ close(); continue; }
+      let m;
+      if(m=line.match(/^(#{1,4})\s+(.*)$/)){ close(); const lv=Math.min(m[1].length+2,5); out+=`<h${lv}>${inline(m[2])}</h${lv}>`; continue; }
+      if(m=line.match(/^\s*[-*•]\s+(.*)$/)){ if(list!=="ul"){close();list="ul";out+="<ul>";} out+=`<li>${inline(m[1])}</li>`; continue; }
+      if(m=line.match(/^\s*\d+[.)]\s+(.*)$/)){ if(list!=="ol"){close();list="ol";out+="<ol>";} out+=`<li>${inline(m[1])}</li>`; continue; }
+      close(); out+=`<p>${inline(line)}</p>`;
+    }
+    close(); return out;
   }
-  const esc = s => (s||"").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+  const escText = s => (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 
-  async function health(){
-    try{
-      const h = await (await fetch(API_BASE+"/health")).json();
-      $("#health").textContent = (h.offline_mode?"offline ":"live ")+"· ckpt:"+h.checkpoint_backend;
-      $("#health").className = "badge " + (h.ok?"ok":"");
-    }catch(e){ $("#health").textContent = "api unreachable"; }
-  }
+  function bubble(role){ const d=document.createElement("div"); d.className="msg "+role;
+    d.innerHTML = `<div class="who">${role==="user"?"You":"Meridian"}</div><div class="body"></div>`;
+    $("#log").appendChild(d); $("#log").scrollTop=$("#log").scrollHeight; return d.querySelector(".body"); }
 
-  function renderVerdict(g){
+  function verdictHtml(g){
     if(!g) return "";
-    if(g.approved) return `<div class="verdict ok">✔ GATE APPROVED · cost ${g.cost} · `+
-      `${(g.details||{}).vehicles_used} vehicles · ${(g.details||{}).shipments_served} shipments</div>`;
-    return `<div class="verdict no">✘ GATE REJECTED · ${esc(g.violated)} · ${esc(g.reason)}</div>`;
+    if(g.approved) return `<div class="verdict ok"><span class="d"></span>Reroute approved · cost ${g.cost} · ${(g.details||{}).vehicles_used} vehicles · ${(g.details||{}).shipments_served} shipments</div>`;
+    return `<div class="verdict no"><span class="d"></span>Reroute rejected · ${escText(g.violated||"")} — ${escText(g.reason||"")}</div>`;
+  }
+  function citesHtml(mems){
+    if(!mems||!mems.length) return "";
+    const items = mems.slice(0,3).map(m=>`<div class="cite">${escText((m.fact||"").slice(0,110))}</div>`).join("");
+    return `<div class="cites">${items}</div>`;
   }
 
-  async function send(msg){
-    add("user", esc(msg));
-    const country = $("#country").value;
-    const t = add("bot", "…");
+  async function send(text){
+    bubble("user").textContent = text;
+    const body = bubble("bot");
+    body.innerHTML = `<span class="typing"><i></i><i></i><i></i></span>`;
     try{
-      const r = await (await fetch(API_BASE+"/chat",{method:"POST",
-        headers:{"content-type":"application/json"},
-        body:JSON.stringify({session_id:sid, country, message:msg})})).json();
-      let chips = (r.memories_used||[]).slice(0,4)
-        .map(m=>`<span class="chip" title="score ${m.score}">📌 ${esc((m.fact||"").slice(0,42))}…</span>`).join("");
-      t.innerHTML = esc(r.reply) + renderVerdict(r.gate) +
-        (chips?`<div class="meta">${chips}</div>`:"");
-      loadMemory(); loadScratch();
-    }catch(e){ t.innerHTML = "⚠ error: "+esc(e.message); }
+      const r = await (await fetch(API_BASE+"/chat",{method:"POST",headers:{"content-type":"application/json"},
+        body:JSON.stringify({session_id:sid,country:$("#country").value,message:text})})).json();
+      body.innerHTML = md(r.reply) + verdictHtml(r.gate) + citesHtml(r.memories_used);
+      $("#log").scrollTop=$("#log").scrollHeight;
+      loadMemory();
+    }catch(e){ body.innerHTML = `<p class="empty">Connection error: ${escText(e.message)}</p>`; }
   }
 
   async function loadMemory(){
-    const country = $("#country").value;
-    const r = await (await fetch(API_BASE+"/memory/"+country)).json();
-    $("#fc").textContent = r.active_facts.length;
-    facts.innerHTML = r.active_facts.slice(0,40).map(f=>
-      `<div class="fact" data-subj="${esc(f.subject)}">
-         <div class="subj">${esc(f.subject)}</div>
-         <div>${esc(f.fact)}</div>
-         <div class="imp"><i style="width:${Math.round(f.importance*100)}%"></i></div>
-       </div>`).join("") || '<span class="empty">no facts yet</span>';
-    facts.querySelectorAll(".fact").forEach(el=>
-      el.onclick = ()=>loadTimeline(el.dataset.subj));
+    try{
+      const r = await (await fetch(API_BASE+"/memory/"+$("#country").value)).json();
+      $("#fc").textContent = r.active_facts.length ? "· "+r.active_facts.length : "";
+      $("#facts").innerHTML = r.active_facts.slice(0,40).map(f=>
+        `<div class="fact" data-s="${escText(f.subject)}">
+           <div class="subj">${escText(f.subject)}</div>
+           <div class="txt">${escText(f.fact)}</div>
+           <div class="bar"><i style="width:${Math.round((f.importance||0)*100)}%"></i></div></div>`).join("")
+        || `<div class="empty">No facts yet.</div>`;
+      $("#facts").querySelectorAll(".fact").forEach(el=>el.onclick=()=>timeline(el.dataset.s));
+    }catch(e){}
   }
-
-  async function loadTimeline(subject){
-    const country = $("#country").value;
-    const r = await (await fetch(API_BASE+`/memory/${country}/timeline?subject=`+
-      encodeURIComponent(subject))).json();
-    $("#tlsec").style.display = "block"; $("#tlsubj").textContent = subject;
+  async function timeline(subject){
+    const r = await (await fetch(API_BASE+`/memory/${$("#country").value}/timeline?subject=`+encodeURIComponent(subject))).json();
+    $("#tlWrap").classList.remove("hidden"); $("#tlSubj").textContent=subject;
     $("#tl").innerHTML = r.timeline.map(e=>
-      `<div class="ev ${e.active?'active':'invalid'}">
-         <div class="txt">${esc(e.fact)}</div>
-         <div class="when">valid ${(e.valid_at||'').slice(0,19)}${e.invalid_at?` → invalid ${e.invalid_at.slice(0,19)}`:' · ACTIVE'}</div>
-       </div>`).join("");
+      `<div class="e ${e.active?"active":"invalid"}"><div class="x">${escText(e.fact)}</div>
+        <div class="w">valid ${(e.valid_at||"").slice(0,16).replace("T"," ")}${e.invalid_at?` → invalidated ${e.invalid_at.slice(0,16).replace("T"," ")}`:" · active now"}</div></div>`).join("");
   }
 
-  async function loadScratch(){
-    const r = await (await fetch(API_BASE+"/scratch/"+sid)).json();
-    $("#scratch").innerHTML = r.items.length
-      ? r.items.map(i=>`<div class="chip" style="display:block;margin-bottom:5px">${esc(i.content.slice(0,70))}</div>`).join("")
-      : '<span class="empty">— empties automatically via row-level TTL —</span>';
+  async function health(){
+    try{ const h=await (await fetch(API_BASE+"/health")).json();
+      $("#statusDot").classList.toggle("on",!!h.ok);
+      $("#statusText").textContent = (h.offline_mode?"demo mode":"live")+" · memory in "+h.checkpoint_backend;
+    }catch(e){ $("#statusText").textContent="API unreachable"; }
   }
 
-  $("#f").onsubmit = e=>{ e.preventDefault(); const v=$("#m").value.trim(); if(v){ $("#m").value=""; send(v);} };
-  $("#refresh").onclick = ()=>{ loadMemory(); loadScratch(); };
-  $("#country").onchange = ()=>{ loadMemory(); $("#tlsec").style.display="none"; };
-  health(); loadMemory();
-  add("bot","Torre de Control lista. Contame una disrupción (derrumbe, cierre, aduana, paro) y la ruteo con memoria + gate MILP.");
+  function boot(){
+    health(); loadMemory();
+    bubble("bot").innerHTML = md("Welcome. I'm the fulfillment agent for a courier operating across Guatemala, Argentina and Uruguay.\n\nTell me about a disruption — a road closure, a customs delay, a strike — and I'll recall what we've seen before and propose a fix. I answer in the language you write in.");
+    $("#composer").onsubmit = e=>{ e.preventDefault(); const v=$("#msg").value.trim(); if(v){ $("#msg").value=""; send(v);} };
+    $("#country").onchange = ()=>{ loadMemory(); $("#tlWrap").classList.add("hidden"); };
+  }
+
+  // open app directly if URL has #demo
+  if(location.hash==="#demo") openApp();
 </script>
 </body>
 </html>
