@@ -33,11 +33,25 @@ _RETRY_SQLSTATES = {
 _pool: ConnectionPool | None = None
 
 
+def _conninfo() -> str:
+    """CockroachDB Cloud presents a publicly-signed (Let's Encrypt) cert that
+    isn't always in the OS trust store. When verifying, point sslrootcert at the
+    bundled Mozilla CA (certifi) — portable across macOS dev and the Lambda
+    container. Leaves local insecure/disabled URLs untouched."""
+    url = settings.cockroach_url
+    if "sslmode=verify" in url and "sslrootcert" not in url:
+        import certifi
+
+        sep = "&" if "?" in url else "?"
+        url = f"{url}{sep}sslrootcert={certifi.where()}"
+    return url
+
+
 def get_pool() -> ConnectionPool:
     global _pool
     if _pool is None:
         _pool = ConnectionPool(
-            conninfo=settings.cockroach_url,
+            conninfo=_conninfo(),
             min_size=1,
             max_size=8,
             max_idle=30,

@@ -16,7 +16,6 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 
 from app.agent.brain import run_brain
-from app.config import settings
 from app.memory.write_policy import write_turn
 
 _writer_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="memwrite")
@@ -55,7 +54,9 @@ def _make_checkpointer():
     try:
         from langchain_cockroachdb import CockroachDBSaver
 
-        cm = CockroachDBSaver.from_conn_string(settings.cockroach_url)
+        from app.db import _conninfo
+
+        cm = CockroachDBSaver.from_conn_string(_conninfo())
         _checkpoint_cm = cm  # retain ref: GC of the CM would close the connection
         saver = cm.__enter__()  # kept open for process lifetime
         saver.setup()
