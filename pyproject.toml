@@ -53,3 +53,6 @@ ignore = ["E501"]  # line length handled softly; docstrings/SQL can be long
 asyncio_mode = "auto"
 testpaths = ["tests"]
 addopts = "-ra -q"
+filterwarnings = [
+    "ignore::DeprecationWarning:pulp.*",
+]
