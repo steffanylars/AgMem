@@ -21,6 +21,10 @@ cockroach-data/
 node*/
 *.log
 
+# Installed Agent Skills (reproducible via skills-lock.json + `npx skills add`)
+.agents/
+.claude/
+
 # OS / editor
 .DS_Store
 .idea/
