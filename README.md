@@ -85,7 +85,7 @@ Plus the CockroachDB features that *are* the memory design:
 
 ## AWS — services and how
 
-- **Amazon Bedrock** — `anthropic.claude-3-5-haiku` for the dispatcher + tool-use loop, `amazon.titan-embed-text-v2:0` (1024-dim) for embeddings ([`app/bedrock.py`](app/bedrock.py)).
+- **Amazon Bedrock** — Claude Haiku 4.5 (`us.anthropic.claude-haiku-4-5-20251001-v1:0`, via inference profile) for the dispatcher + tool-use loop, `amazon.titan-embed-text-v2:0` (1024-dim) for embeddings ([`app/bedrock.py`](app/bedrock.py)). Verified live against Bedrock in `us-east-1`.
 - **AWS Lambda** — the FastAPI app as a container image with a public function URL ([`deploy/lambda.sh`](deploy/lambda.sh)); least-privilege IAM (`bedrock:InvokeModel` on the two models only, [`deploy/iam-policy.json`](deploy/iam-policy.json)).
 - **Amazon S3** — static single-page UI with website hosting ([`deploy/frontend.sh`](deploy/frontend.sh)).
 

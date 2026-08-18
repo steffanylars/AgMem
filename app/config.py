@@ -27,7 +27,7 @@ class Settings:
         )
         self.aws_region: str = os.getenv("AWS_REGION", "us-east-1")
         self.bedrock_chat_model: str = os.getenv(
-            "BEDROCK_CHAT_MODEL", "anthropic.claude-3-5-haiku-20241022-v1:0"
+            "BEDROCK_CHAT_MODEL", "us.anthropic.claude-haiku-4-5-20251001-v1:0"
         )
         self.bedrock_embed_model: str = os.getenv(
             "BEDROCK_EMBED_MODEL", "amazon.titan-embed-text-v2:0"

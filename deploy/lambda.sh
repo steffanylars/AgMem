@@ -42,7 +42,7 @@ if ! aws iam get-role --role-name "$ROLE_NAME" >/dev/null 2>&1; then
 fi
 ROLE_ARN="$(aws iam get-role --role-name "$ROLE_NAME" --query Role.Arn --output text)"
 
-ENV_VARS="Variables={COCKROACH_URL=$COCKROACH_URL,AWS_REGION=$AWS_REGION,BEDROCK_CHAT_MODEL=${BEDROCK_CHAT_MODEL:-anthropic.claude-3-5-haiku-20241022-v1:0},BEDROCK_EMBED_MODEL=${BEDROCK_EMBED_MODEL:-amazon.titan-embed-text-v2:0},EMBED_DIMS=${EMBED_DIMS:-1024},OFFLINE_MODE=${OFFLINE_MODE:-0}}"
+ENV_VARS="Variables={COCKROACH_URL=$COCKROACH_URL,AWS_REGION=$AWS_REGION,BEDROCK_CHAT_MODEL=${BEDROCK_CHAT_MODEL:-us.anthropic.claude-haiku-4-5-20251001-v1:0},BEDROCK_EMBED_MODEL=${BEDROCK_EMBED_MODEL:-amazon.titan-embed-text-v2:0},EMBED_DIMS=${EMBED_DIMS:-1024},OFFLINE_MODE=${OFFLINE_MODE:-0}}"
 
 if aws lambda get-function --function-name "$FUNC" --region "$AWS_REGION" >/dev/null 2>&1; then
   echo "• updating function code + config"
