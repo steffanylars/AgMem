@@ -1,0 +1,10 @@
+.git
+.venv
+cockroach-data
+demo/resilience/cockroach-data
+**/__pycache__
+.pytest_cache
+.ruff_cache
+*.zip
+.env
+node*
